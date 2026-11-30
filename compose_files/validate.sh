@@ -103,6 +103,15 @@ fi
 
 docker compose --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" config >/dev/null
 
+if grep -q 'context: ./freeloader' "${COMPOSE_FILE}" && [[ ! -f "${SCRIPT_DIR}/freeloader/Dockerfile" || ! -f "${SCRIPT_DIR}/freeloader/wrapper.sh" ]]; then
+  freeloader_msg="compose_files/freeloader/ (Dockerfile, wrapper.sh) is missing but the plex service builds from it. It is private and not in this repo (see AGENTS.md, 'Plex feature unlock'). Add it, or use the stock-image fallback described there."
+  if [[ "${CI_MODE}" == "true" ]]; then
+    warn "${freeloader_msg}"
+  else
+    fail "${freeloader_msg}"
+  fi
+fi
+
 SCRIPT_PATH="${SCRIPT_DIR}/scripts/same-disk-import.sh"
 if [[ ! -f "${SCRIPT_PATH}" ]]; then
   fail "Missing same-disk import script: ${SCRIPT_PATH}"

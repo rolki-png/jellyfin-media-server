@@ -31,6 +31,8 @@ The base image is version-locked to `lscr.io/linuxserver/plex:1.43.2.10687-563d0
 
 The vendored hook forces the global FeatureManager bitset **and** hooks PMS 1.43.2’s per-user feature-bit lookup. Bitset-only unlock leaves Skip Intro/Credits dead: markers stay in the library DB but `/library/metadata/…?includeMarkers=1` omits `Marker` nodes.
 
+**Private prerequisite.** `compose_files/freeloader/` and `compose_files/scripts/build-freeloader-plex.sh` are git-ignored and are not in this public repo. A fresh clone lacks them, so `docker compose up -d plex` cannot build the image. `validate.sh` fails (a warning under `--ci`) when `./freeloader` is absent. Fallback for a clone without them: use a local, uncommitted compose override that sets `plex` to `image: lscr.io/linuxserver/plex:1.43.2.10687-563d026ea-ls313`, resets `build`, and drops the `./freeloader/wrapper.sh` mount. Stock Plex then runs without the feature unlock, and `stack_policy.layout` only enforces the watchtower label on the local image.
+
 Apply or rebuild: `bash compose_files/scripts/build-freeloader-plex.sh`, then `docker compose --env-file .env up -d plex`. The upstream transcode session-limit `dd` patch applies on the pinned build; on any future drift the build warns loudly, writes `/usr/lib/plexmediaserver/TRANSCODE_PATCH_SKIPPED`, and ships without it (the `.so` unlock is the feature).
 
 ## Human-only (agent cannot finish these)
