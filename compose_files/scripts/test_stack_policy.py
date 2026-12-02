@@ -49,7 +49,7 @@ from stack_policy.score_model import (
     require_floor_blocks_hard_reject_plus_bonus,
     score_release,
 )
-from stack_policy.envfile import parse_env_text
+from stack_policy.envfile import load_env_file, parse_env_text
 from stack_policy.reconcile import (
     ALL_ONLY_EFFECTS,
     BOOT_EFFECTS,
@@ -899,16 +899,23 @@ fi
             cwd=str(_REPO_ROOT),
         )
 
+    def _common_path(self) -> str:
+        """COMMON_PATH as validate.sh sees it: the host .env when present, else .env.example."""
+        compose = _REPO_ROOT / "compose_files"
+        env_file = compose / ".env" if (compose / ".env").is_file() else compose / ".env.example"
+        return load_env_file(str(env_file))["COMMON_PATH"].rstrip("/")
+
     def test_validate_rejects_transcode_under_common_path(self) -> None:
-        proc = self._validate_ci("/srv/media/isyrr/plex/transcode")
+        proc = self._validate_ci(f"{self._common_path()}/plex/transcode")
         self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
         self.assertIn("PLEX_TRANSCODE_DIR", proc.stderr)
 
     def test_validate_rejects_transcode_on_media_pool_parent(self) -> None:
-        proc = self._validate_ci("/srv/media/transcode")
+        pool = os.path.dirname(self._common_path())
+        proc = self._validate_ci(f"{pool}/transcode")
         self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
         self.assertIn("PLEX_TRANSCODE_DIR", proc.stderr)
-        self.assertRegex(proc.stderr, r"media pool|/srv/media")
+        self.assertIn("media pool", proc.stderr)
 
     def test_same_disk_import_hardlink_failure_exits_nonzero(self) -> None:
         body = (_REPO_ROOT / "compose_files/scripts/same-disk-import.sh").read_text(encoding="utf-8")
