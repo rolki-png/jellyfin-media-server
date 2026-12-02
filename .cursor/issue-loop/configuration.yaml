@@ -10,6 +10,8 @@ control_adapter:
   skill: verify-media-server
   path: .cursor/skills/verify-media-server/SKILL.md
   stack_procedure: .cursor/issue-loop/README.md
+  ui_driver: .cursor/issue-loop/ui-drive.sh
+  ui_markers: .cursor/issue-loop/ui-markers.md
 feature_map: .cursor/issue-loop/feature-map.md
 pull_requests:
   draft_only: true
