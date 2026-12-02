@@ -8,7 +8,8 @@
 # does not decode TrueHD or DTS-HD on HDMI (DD+ / DD+ Atmos only).
 # min_format_score 0: untagged WEB (score 0) still grabs; a -10000 reject would
 # need +10000 of bonuses to pass. -9999 let DTS-HD MA + HDR (-9500) through.
-# TV cannot play Dolby Vision → reject ALL DoVi (not only DV without HDR fallback).
+# The TV has no Dolby Vision, but DV releases with an HDR10 base layer Direct Play
+# on Xbox as HDR10 (Tautulli history). Only DV without HDR fallback is rejected.
 # SDR hard-reject disabled for WEB: many 4K WEB releases omit "HDR" in the title
 # and were incorrectly scored -10000, so Sonarr fell back to 1080p.
 
@@ -25,7 +26,6 @@ radarr:
         reset_unmatched_scores:
           enabled: true
           except:
-            - Reject Dolby Vision
             - TrueHD ATMOS
             - TrueHD
             - DTS X
@@ -99,7 +99,6 @@ sonarr:
         reset_unmatched_scores:
           enabled: true
           except:
-            - Reject Dolby Vision
             - TrueHD ATMOS
             - TrueHD
             - DTS X
