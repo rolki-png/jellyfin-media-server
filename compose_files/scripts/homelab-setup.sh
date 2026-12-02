@@ -289,27 +289,15 @@ path.write_text(json.dumps(data, indent=4) + "\n")
 PY
 }
 
-patch_any_profile() {
-  local port=$1 key=$2 name=$3
-  log "Allowing 720p on ${name} stock Any profile (Seerr leftover titles)"
-  arr_get "${port}" "${key}" "/api/v3/qualityprofile" | PORT="${port}" KEY="${key}" python3 -c '
-import json, os, sys, urllib.request
-from stack_policy.arr import allow_named_qualities
-port, key = os.environ["PORT"], os.environ["KEY"]
-want = {"WEB 720p", "HDTV-720p", "WEBDL-720p", "WEBRip-720p", "WEB 480p", "HDTV-480p", "SDTV"}
-for row in json.load(sys.stdin):
-    if row.get("name") != "Any":
-        continue
-    body = json.dumps(allow_named_qualities(row, want)).encode()
-    iid = row["id"]
-    req = urllib.request.Request(
-        f"http://127.0.0.1:{port}/api/v3/qualityprofile/{iid}",
-        data=body, method="PUT",
-        headers={"X-Api-Key": key, "Content-Type": "application/json"},
-    )
-    urllib.request.urlopen(req, timeout=30).read()
-    print("patched Any id=%s" % iid, flush=True)
-'
+remove_stray_quality_profiles() {
+  local port=$1 key=$2 name=$3 keep=$4 iid
+  for iid in $(arr_get "${port}" "${key}" "/api/v3/qualityprofile" | policy stray-profile-ids "${keep}"); do
+    if curl -sf -H "X-Api-Key: ${key}" -X DELETE "http://localhost:${port}/api/v3/qualityprofile/${iid}" >/dev/null; then
+      log "Deleted ${name} quality profile ${iid} (only ${keep} may receive titles)"
+    else
+      log "WARNING: ${name} quality profile ${iid} still in use; move its titles to ${keep}"
+    fi
+  done
 }
 
 ensure_profile_language_any() {
@@ -366,6 +354,14 @@ set_default_quality_profiles() {
       fi
     else
       log "Radarr movie list unavailable — skip profile editor"
+    fi
+  fi
+
+  if [[ -n "${radarr_profile:-}" ]] && arr_get 7878 "${RADARR_KEY}" "/api/v3/collection" > "${tmp}/radarr-collections.json"; then
+    policy editor-payload collection "${radarr_profile}" < "${tmp}/radarr-collections.json" > "${tmp}/radarr-collection-editor.json"
+    if [[ "$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))["collectionIds"]))' "${tmp}/radarr-collection-editor.json")" -gt 0 ]]; then
+      arr_put 7878 "${RADARR_KEY}" "/api/v3/collection" < "${tmp}/radarr-collection-editor.json"
+      log "Updated Radarr collections to ${radarr_name}"
     fi
   fi
 
@@ -700,11 +696,11 @@ apply_hardlink_policy() {
   fix_download_client 8989 "${SONARR_KEY}" Sonarr
   fix_indexers 7878 "${RADARR_KEY}" Radarr
   fix_indexers 8989 "${SONARR_KEY}" Sonarr
-  patch_any_profile 7878 "${RADARR_KEY}" Radarr
-  patch_any_profile 8989 "${SONARR_KEY}" Sonarr
   ensure_profile_language_any 7878 "${RADARR_KEY}" Radarr
   ensure_profile_language_any 8989 "${SONARR_KEY}" Sonarr
   set_default_quality_profiles
+  remove_stray_quality_profiles 7878 "${RADARR_KEY}" Radarr "$(policy profile-name radarr)"
+  remove_stray_quality_profiles 8989 "${SONARR_KEY}" Sonarr "$(policy profile-name sonarr)"
   ensure_same_disk_script 7878 "${RADARR_KEY}" Radarr
   ensure_same_disk_script 8989 "${SONARR_KEY}" Sonarr
   write_recyclarr_secrets

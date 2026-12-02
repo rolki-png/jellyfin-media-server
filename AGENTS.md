@@ -2,7 +2,7 @@
 
 This file is the procedure. [`CONTEXT.md`](CONTEXT.md) is the glossary. Do not invent a second playback target or a second acquire policy.
 
-**Playback target** — Plex on Xbox Series X, picture on Samsung UE65U8092 (display only, LAN). Prefer **client-compatible** 4K WEB (HEVC HDR10, AAC/DD/DD+, sidecar SRT). Reject Dolby Vision, TrueHD, DTS-HD. **Quick Sync** is the only transcode fallback. Details: [`docs/adr/0001-direct-playable-audio.md`](docs/adr/0001-direct-playable-audio.md), [`docs/adr/0002-sidecar-srt.md`](docs/adr/0002-sidecar-srt.md).
+**Playback target**: Plex on Xbox Series X, picture on Samsung UE65U8092 (display only, LAN). Prefer **client-compatible** 4K WEB (HEVC HDR10, AAC/DD/DD+, sidecar SRT). Reject TrueHD, DTS-HD, and Dolby Vision without HDR10 fallback. **Quick Sync** is the only transcode fallback. Details: [`docs/adr/0001-direct-playable-audio.md`](docs/adr/0001-direct-playable-audio.md), [`docs/adr/0002-sidecar-srt.md`](docs/adr/0002-sidecar-srt.md).
 
 ## Automated sequence
 
@@ -51,7 +51,8 @@ Apply or rebuild: `bash compose_files/scripts/build-freeloader-plex.sh`, then `d
 - Point `PLEX_TRANSCODE_DIR` or `APPDATA_PATH` at mergerfs.
 - Turn watchtower auto-pull back on (`WATCHTOWER_MONITOR_ONLY=false`) without being asked.
 - Let watchtower manage `plex` (a pull replaces the patched local image and silently drops the Freeloader unlock; `stack_policy.layout` enforces).
-- Prefer UHD remux/TrueHD/DTS/DoVi or PGS as the subtitle plan.
+- Prefer UHD remux/TrueHD/DTS/DV-without-HDR10 or PGS as the subtitle plan.
+- Recreate stock quality profiles (Any, HD-1080p, ...). Only the acquire profile exists, so no add path can pick one that allows remuxes.
 - Enable Jellyfin/Prowlarr unless asked (`COMPOSE_PROFILES`).
 - Commit `compose_files/.env`, Recyclarr `secrets.yml`, or API keys.
 

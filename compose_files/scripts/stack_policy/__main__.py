@@ -17,12 +17,12 @@ from stack_policy.arr import (
     has_root_folder,
     ids_needing_profile,
     import_lists_needing_profile,
-    allow_named_qualities,
     patch_download_client,
     patch_media_management,
     plex_server_payload,
     quality_profile_id,
     remote_path_payload,
+    stray_profile_ids,
     stuck_queue_ids,
     patch_indexer,
 )
@@ -65,8 +65,8 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("patch-media-mgmt")
     sub.add_parser("patch-download-client")
     sub.add_parser("patch-indexer")
-    p_any = sub.add_parser("allow-qualities")
-    p_any.add_argument("names", nargs="+")
+    p_stray = sub.add_parser("stray-profile-ids")
+    p_stray.add_argument("keep")
 
     p_prof = sub.add_parser("profile-name")
     p_prof.add_argument("app", choices=("radarr", "sonarr"))
@@ -82,7 +82,7 @@ def main(argv: list[str] | None = None) -> int:
     p_lists.add_argument("profile_id", type=int)
 
     p_edit = sub.add_parser("editor-payload")
-    p_edit.add_argument("kind", choices=("movie", "series"))
+    p_edit.add_argument("kind", choices=("movie", "series", "collection"))
     p_edit.add_argument("profile_id", type=int)
 
     p_script = sub.add_parser("custom-script-id")
@@ -172,8 +172,8 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(patch_indexer(_load_json())))  # type: ignore[arg-type]
         return 0
 
-    if args.cmd == "allow-qualities":
-        print(json.dumps(allow_named_qualities(_load_json(), set(args.names))))  # type: ignore[arg-type]
+    if args.cmd == "stray-profile-ids":
+        print("\n".join(str(i) for i in stray_profile_ids(_load_json(), args.keep)))  # type: ignore[arg-type]
         return 0
 
     if args.cmd == "profile-name":

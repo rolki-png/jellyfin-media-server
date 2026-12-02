@@ -33,6 +33,8 @@ def editor_payload(kind: str, ids: list[int], profile_id: int) -> dict[str, Any]
         return {"movieIds": ids, "qualityProfileId": profile_id}
     if kind == "series":
         return {"seriesIds": ids, "qualityProfileId": profile_id}
+    if kind == "collection":
+        return {"collectionIds": ids, "qualityProfileId": profile_id}
     raise ValueError(f"unknown editor kind: {kind}")
 
 
@@ -129,24 +131,11 @@ def with_any_language(profile: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-def allow_named_qualities(profile: dict[str, Any], names: set[str]) -> dict[str, Any]:
-    """Stock Any omits WEB-720p; Seerr updates can leave titles on Any."""
-
-    def walk(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        out: list[dict[str, Any]] = []
-        for raw in items:
-            row = dict(raw)
-            label = row.get("name") or (row.get("quality") or {}).get("name")
-            if label in names:
-                row["allowed"] = True
-            if row.get("items"):
-                row["items"] = walk(row["items"])
-            out.append(row)
-        return out
-
-    updated = dict(profile)
-    updated["items"] = walk(list(profile.get("items") or []))
-    return updated
+def stray_profile_ids(profiles: list[dict[str, Any]], keep: str) -> list[int]:
+    """Every profile but the acquire profile. A title can only land on a profile that exists."""
+    if quality_profile_id(profiles, keep) is None:
+        return []
+    return [int(row["id"]) for row in profiles if row.get("name") != keep]
 
 
 def plex_server_payload(*, host: str, token: str) -> dict[str, Any]:

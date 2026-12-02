@@ -12,7 +12,6 @@ from datetime import date
 from pathlib import Path
 
 from stack_policy.arr import (
-    allow_named_qualities,
     with_any_language,
     custom_script_payload,
     first_download_client_id,
@@ -26,6 +25,7 @@ from stack_policy.arr import (
     patch_media_management,
     plex_server_payload,
     quality_profile_id,
+    stray_profile_ids,
     stuck_queue_ids,
 )
 from stack_policy.bazarr import (
@@ -233,21 +233,17 @@ class ArrPayloadTests(unittest.TestCase):
         out = with_any_language({"id": 7, "name": "UHD Bluray + WEB", "language": {"id": -2, "name": "Original"}})
         self.assertEqual(out["language"], {"id": -1, "name": "Any"})
 
-    def test_any_profile_can_allow_web_720p(self) -> None:
-        out = allow_named_qualities(
-            {
-                "name": "Any",
-                "items": [
-                    {"name": "WEB 720p", "allowed": False, "items": []},
-                    {"quality": {"name": "HDTV-720p"}, "allowed": False},
-                    {"name": "WEB 1080p", "allowed": True, "items": []},
-                ],
-            },
-            {"WEB 720p", "HDTV-720p"},
-        )
-        self.assertTrue(out["items"][0]["allowed"])
-        self.assertTrue(out["items"][1]["allowed"])
-        self.assertTrue(out["items"][2]["allowed"])
+    def test_only_the_acquire_profile_survives(self) -> None:
+        profiles = [
+            {"id": 1, "name": "Any"},
+            {"id": 4, "name": "HD-1080p"},
+            {"id": 7, "name": RADARR_QUALITY_PROFILE},
+        ]
+        self.assertEqual(stray_profile_ids(profiles, RADARR_QUALITY_PROFILE), [1, 4])
+
+    def test_no_profile_is_deleted_when_the_acquire_profile_is_missing(self) -> None:
+        profiles = [{"id": 1, "name": "Any"}, {"id": 4, "name": "HD-1080p"}]
+        self.assertEqual(stray_profile_ids(profiles, RADARR_QUALITY_PROFILE), [])
 
     def test_indexer_allows_zero_seeders_and_ncore_tv_cats(self) -> None:
         out = patch_indexer(
@@ -295,6 +291,10 @@ class ArrPayloadTests(unittest.TestCase):
         self.assertEqual(
             editor_payload("movie", [1, 2], 8),
             {"movieIds": [1, 2], "qualityProfileId": 8},
+        )
+        self.assertEqual(
+            editor_payload("collection", [3], 8),
+            {"collectionIds": [3], "qualityProfileId": 8},
         )
 
     def test_sonarr_custom_script_includes_import_complete(self) -> None:
@@ -423,6 +423,14 @@ class PlaybackCompatTests(unittest.TestCase):
                 self.assertEqual(assigned_score(yml, tid), score, msg=tid)
         self.assertIn(f"min_format_score: {MIN_FORMAT_SCORE}", yml)
         self.assertEqual(MIN_FORMAT_SCORE, 0)
+
+    def test_dolby_vision_with_hdr10_fallback_is_not_rejected(self) -> None:
+        yml = (Path(__file__).resolve().parents[1] / "recyclarr" / "recyclarr.yml").read_text(
+            encoding="utf-8"
+        )
+        self.assertNotIn("Reject Dolby Vision", yml)
+        self.assertIn("7fc2751eef7e6bdc70b74136e5e35c76 # DV (w/o HDR fallback)", yml)
+        self.assertIn("d776a1ea912a117d66d83b880ff2055d # DV (w/o HDR fallback)", yml)
 
 
 class MainCliTests(unittest.TestCase):

@@ -26,7 +26,7 @@ _Avoid_: Direct Stream (audio/container remux while video stays; this hitchs on 
 **Quick Sync transcode** — Hardware transcode on this host’s Intel UHD 770. The only acceptable fallback when Direct Play is impossible.
 _Avoid_: CPU transcode (software 4K/HDR/PGS burn-in is not a supported path)
 
-**Client-compatible release** — A file the playback target can Direct Play: 4K (or 1080p fallback) HEVC HDR10/HDR10+, audio AAC or Dolby Digital / DD+ (including DD+ Atmos), text SRT sidecars. TrueHD, DTS-HD, and Dolby Vision are not client-compatible here.
+**Client-compatible release**: A file the playback target can Direct Play: 4K (or 1080p fallback) HEVC HDR10/HDR10+, audio AAC or Dolby Digital / DD+ (including DD+ Atmos), text SRT sidecars. TrueHD, DTS-HD, and Dolby Vision without an HDR10 fallback are not client-compatible here. DV with an HDR10 base layer plays as HDR10.
 
 **Watch-history sync** — Copying Plex playback that reached Tautulli’s watched threshold onto SIMKL. Independent of Direct Play.
 
