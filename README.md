@@ -6,6 +6,8 @@
 
 Docker Compose stack for a **Plex-first** home media library: acquire with Sonarr/Radarr, request with Seerr, stream with Plex. Hardware transcoding uses an **Intel iGPU** (`/dev/dri`, Quick Sync / VAAPI).
 
+For maintenance reports and verification, see the [media server issue loop](.cursor/issue-loop/README.md).
+
 Compose file: [`compose_files/docker-compose.yaml`](compose_files/docker-compose.yaml)
 
 ## Services
