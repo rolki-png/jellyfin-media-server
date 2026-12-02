@@ -8,6 +8,8 @@ prefix="${ISSUE_LOOP_PW_PREFIX:-$HOME/.cache/issue-loop}"
 if [[ ! -d "$prefix/node_modules/playwright" ]]; then
   npm i --prefix "$prefix" playwright@1.65.1 --no-audit --no-fund >/dev/null
 fi
+# recordVideo uses Playwright's own FFmpeg, not Chrome's codecs; install is a no-op once cached.
+"$prefix/node_modules/.bin/playwright" install ffmpeg >/dev/null
 here="$(cd "$(dirname "$0")" && pwd)"
 if [[ "${1:-}" == "--login" ]]; then
   shift
